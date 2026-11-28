@@ -1,0 +1,294 @@
+﻿<Window x:Class="GTA6LauncherSetup.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Instalador e Otimizador GTA VI - VIctory"
+        Height="640" Width="800"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanMinimize">
+
+    <Window.Resources>
+        <!-- Vice City / GTA VI Neon Palette -->
+        <LinearGradientBrush x:Key="WindowBgBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#0B0914" Offset="0.0" />
+            <GradientStop Color="#180C2E" Offset="0.5" />
+            <GradientStop Color="#08070D" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="GtaViTitleBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FF007F" Offset="0.0" />
+            <GradientStop Color="#A855F7" Offset="0.5" />
+            <GradientStop Color="#00F0FF" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="NeonPinkCyanBorder" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FF007F" Offset="0.0" />
+            <GradientStop Color="#9333EA" Offset="0.5" />
+            <GradientStop Color="#00E5FF" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="ActionButtonBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#E11D48" Offset="0.0" />
+            <GradientStop Color="#C026D3" Offset="0.5" />
+            <GradientStop Color="#2563EB" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="PlayButtonBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#10B981" Offset="0.0" />
+            <GradientStop Color="#06B6D4" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <Style x:Key="CardPanel" TargetType="Border">
+            <Setter Property="Background" Value="#1A1528" />
+            <Setter Property="BorderBrush" Value="#2E234A" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+
+        <Style x:Key="GlowButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.9" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.75" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- Outer Glow Border -->
+    <Border Background="{StaticResource WindowBgBrush}"
+            BorderBrush="{StaticResource NeonPinkCyanBorder}"
+            BorderThickness="2"
+            CornerRadius="14"
+            MouseLeftButtonDown="Window_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect Color="#FF007F" BlurRadius="25" ShadowDepth="0" Opacity="0.4" />
+        </Border.Effect>
+
+        <Grid Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /> <!-- Header -->
+                <RowDefinition Height="*" />    <!-- Content -->
+                <RowDefinition Height="Auto" /> <!-- Footer / Action Buttons -->
+            </Grid.RowDefinitions>
+
+            <!-- Header with Title & Window Controls -->
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="GRAND THEFT AUTO VI"
+                               FontFamily="Impact, Segoe UI Black, Arial Black"
+                               FontSize="28"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource GtaViTitleBrush}">
+                        <TextBlock.Effect>
+                            <DropShadowEffect Color="#FF007F" BlurRadius="12" ShadowDepth="0" Opacity="0.8" />
+                        </TextBlock.Effect>
+                    </TextBlock>
+                    <TextBlock Text="INSTALADOR E OTIMIZADOR AUTOMÁTICO DE ALTO DESEMPENHO (VICTORY)"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="#A78BFA"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+
+                <!-- Window Close / Minimize Buttons -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Content="—" Width="32" Height="28" Background="#261E38" Foreground="#C4B5FD"
+                            BorderThickness="0" Cursor="Hand" Click="BtnMinimize_Click" Margin="0,0,6,0">
+                        <Button.Resources>
+                            <Style TargetType="Border"><Setter Property="CornerRadius" Value="6"/></Style>
+                        </Button.Resources>
+                    </Button>
+                    <Button Content="✕" Width="32" Height="28" Background="#4A1528" Foreground="#F43F5E"
+                            BorderThickness="0" Cursor="Hand" Click="BtnClose_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border"><Setter Property="CornerRadius" Value="6"/></Style>
+                        </Button.Resources>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Main Content Area -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Orientation="Vertical">
+
+                    <!-- Card 1: GPU Detection -->
+                    <Border Style="{StaticResource CardPanel}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="🎮 DETECÇÃO DE PLACA DE VÍDEO"
+                                           FontWeight="Bold" FontSize="13" Foreground="#E0E7FF" />
+                                <TextBlock x:Name="TxtGpuStatusBadge"
+                                           Text="[ DETECTANDO... ]"
+                                           FontWeight="Bold" FontSize="12" Foreground="#38BDF8"
+                                           Margin="10,0,0,0" />
+                            </StackPanel>
+
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock x:Name="TxtGpuName"
+                                               Text="Carregando informações do hardware..."
+                                               FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" />
+                                    <TextBlock x:Name="TxtGpuDetails"
+                                               Text="Identificando VRAM e driver gráfico..."
+                                               FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <!-- Manual Selection Override -->
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <RadioButton x:Name="RbAmd" Content="AMD (Tommy)"
+                                                 Foreground="#F43F5E" FontWeight="Bold" Margin="0,0,12,0"
+                                                 Checked="RbProfile_Checked" />
+                                    <RadioButton x:Name="RbNvidia" Content="NVIDIA (RTX)"
+                                                 Foreground="#10B981" FontWeight="Bold"
+                                                 Checked="RbProfile_Checked" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Card 2: Game Path -->
+                    <Border Style="{StaticResource CardPanel}">
+                        <StackPanel Orientation="Vertical">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="📁 PASTA RAIZ DO GTA VI"
+                                           FontWeight="Bold" FontSize="13" Foreground="#E0E7FF" />
+                                <TextBlock x:Name="TxtGameExeStatus"
+                                           Text="[ VERIFICANDO EXECUTÁVEL... ]"
+                                           FontWeight="Bold" FontSize="12" Foreground="#FBBF24"
+                                           Margin="10,0,0,0" />
+                            </StackPanel>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBox x:Name="TxtGamePath"
+                                         Height="36"
+                                         VerticalContentAlignment="Center"
+                                         Padding="10,0"
+                                         Background="#0F0C1B"
+                                         Foreground="#F1F5F9"
+                                         BorderBrush="#475569"
+                                         FontSize="13"
+                                         TextChanged="TxtGamePath_TextChanged">
+                                    <TextBox.Resources>
+                                        <Style TargetType="Border"><Setter Property="CornerRadius" Value="6"/></Style>
+                                    </TextBox.Resources>
+                                </TextBox>
+
+                                <Button Grid.Column="1"
+                                        Content="Procurar Pasta..."
+                                        Height="36"
+                                        Padding="14,0"
+                                        Margin="10,0,0,0"
+                                        Background="#312E81"
+                                        Style="{StaticResource GlowButton}"
+                                        Click="BtnBrowseFolder_Click" />
+                            </Grid>
+
+                            <TextBlock Text="O instalador localiza automaticamente 'game_scarlett_master.exe' no diretório selecionado."
+                                       FontSize="11" Foreground="#64748B" Margin="2,6,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 3: Optimizations Summary -->
+                    <Border Style="{StaticResource CardPanel}">
+                        <StackPanel Orientation="Vertical">
+                            <TextBlock Text="⚡ OTIMIZAÇÕES APLICADAS AUTOMATICAMENTE:"
+                                       FontWeight="Bold" FontSize="13" Foreground="#E0E7FF" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtFeaturesSummary"
+                                       Text="• Belobug Renderer Port: Leitura direta de Constant Buffers e descritores (Redução drástica de CPU)&#x0a;• Proteção de Memória 16GB RAM: Pool dinâmico de preliminares e janela de streaming de 512KB&#x0a;• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V&#x0a;• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho"
+                                       FontSize="12" Foreground="#CBD5E1" LineHeight="18" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Progress & Status Log -->
+                    <Border Background="#120E1E" BorderBrush="#251C3A" BorderThickness="1" CornerRadius="8" Padding="12">
+                        <StackPanel Orientation="Vertical">
+                            <ProgressBar x:Name="ProgressBarInstall" Height="6" Background="#1E192D"
+                                         Foreground="{StaticResource ActionButtonBrush}" Margin="0,0,0,8" Visibility="Collapsed" />
+                            <TextBlock x:Name="TxtStatusLog"
+                                       Text="Pronto para instalar. Selecione ou confirme a pasta do jogo acima."
+                                       FontSize="12" FontWeight="SemiBold" Foreground="#38BDF8" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer: Big Action Buttons -->
+            <Grid Grid.Row="2" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="BtnInstall"
+                        Grid.Column="0"
+                        Content="⭐ INSTALAR E CRIAR ATALHO NO DESKTOP"
+                        Height="48"
+                        Margin="0,0,8,0"
+                        Background="{StaticResource ActionButtonBrush}"
+                        Style="{StaticResource GlowButton}"
+                        Click="BtnInstall_Click">
+                    <Button.Effect>
+                        <DropShadowEffect Color="#FF007F" BlurRadius="18" ShadowDepth="0" Opacity="0.6" />
+                    </Button.Effect>
+                </Button>
+
+                <Button x:Name="BtnPlayNow"
+                        Grid.Column="1"
+                        Content="🚀 JOGAR AGORA (INICIAR GTA VI)"
+                        Height="48"
+                        Margin="8,0,0,0"
+                        Background="{StaticResource PlayButtonBrush}"
+                        Style="{StaticResource GlowButton}"
+                        IsEnabled="False"
+                        Click="BtnPlayNow_Click">
+                    <Button.Effect>
+                        <DropShadowEffect Color="#10B981" BlurRadius="18" ShadowDepth="0" Opacity="0.6" />
+                    </Button.Effect>
+                </Button>
+            </Grid>
+
+        </Grid>
+    </Border>
+</Window>
