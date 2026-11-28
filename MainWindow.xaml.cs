@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Management;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -13,7 +15,27 @@ namespace GTA6LauncherSetup
 {
     public partial class MainWindow : Window
     {
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+        private struct DISPLAY_DEVICE
+        {
+            public int cb;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+            public string DeviceName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string DeviceString;
+            public int StateFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string DeviceID;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string DeviceKey;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+        private static extern bool EnumDisplayDevices(string? lpDevice, uint iDevNum, ref DISPLAY_DEVICE lpDisplayDevice, uint dwFlags);
+
         private string _detectedGpuVendor = "AMD";
+        private string _detectedGpuName = "";
+        private string _detectedVramText = "";
         private string _gameExecutablePath = "";
 
         public MainWindow()
@@ -45,65 +67,197 @@ namespace GTA6LauncherSetup
         {
             try
             {
-                string gpuName = "Placa de Vídeo Padrão";
+                string gpuName = "";
+                string vendor = "";
                 string vramText = "";
-                string vendor = "AMD";
 
-                using (var searcher = new ManagementObjectSearcher("SELECT Name, AdapterRAM FROM Win32_VideoController"))
+                // Método 1: EnumDisplayDevices do Windows (Direto do driver gráfico em user32.dll, 100% nativo)
+                try
                 {
-                    foreach (ManagementObject mo in searcher.Get())
+                    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var device = new DISPLAY_DEVICE();
+                    device.cb = Marshal.SizeOf(device);
+
+                    for (uint id = 0; EnumDisplayDevices(null, id, ref device, 0); id++)
                     {
-                        string name = mo["Name"]?.ToString() ?? "";
-                        if (string.IsNullOrWhiteSpace(name)) continue;
-
-                        ulong vram = 0;
-                        if (mo["AdapterRAM"] != null)
-                            ulong.TryParse(mo["AdapterRAM"].ToString(), out vram);
-
-                        // Prefer dedicated GPUs over integrated
-                        if (name.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
-                            name.Contains("Radeon", StringComparison.OrdinalIgnoreCase))
+                        string name = device.DeviceString?.Trim() ?? "";
+                        if (!string.IsNullOrWhiteSpace(name) &&
+                            !name.Contains("Basic", StringComparison.OrdinalIgnoreCase) &&
+                            !name.Contains("RdpIdd", StringComparison.OrdinalIgnoreCase) &&
+                            !name.Contains("Citrix", StringComparison.OrdinalIgnoreCase) &&
+                            !name.Contains("Virtual", StringComparison.OrdinalIgnoreCase) &&
+                            seen.Add(name))
                         {
-                            gpuName = name;
-                            vendor = "AMD";
-                            vramText = vram > 0 ? $"{vram / (1024 * 1024 * 1024)} GB VRAM" : "16 GB VRAM";
-                            break;
+                            if (name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                                name.Contains("GeForce", StringComparison.OrdinalIgnoreCase))
+                            {
+                                gpuName = name;
+                                vendor = "NVIDIA";
+                                break;
+                            }
+                            if (name.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                                name.Contains("Radeon", StringComparison.OrdinalIgnoreCase))
+                            {
+                                gpuName = name;
+                                vendor = "AMD";
+                                break;
+                            }
+                            if (string.IsNullOrEmpty(gpuName))
+                            {
+                                gpuName = name;
+                            }
                         }
-                        if (name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
-                            name.Contains("GeForce", StringComparison.OrdinalIgnoreCase))
-                        {
-                            gpuName = name;
-                            vendor = "NVIDIA";
-                            vramText = vram > 0 ? $"{vram / (1024 * 1024 * 1024)} GB VRAM" : "VRAM Dedicada";
-                            break;
-                        }
-                        gpuName = name;
+                        device.cb = Marshal.SizeOf(device);
                     }
                 }
+                catch { }
 
-                TxtGpuName.Text = gpuName;
-                TxtGpuDetails.Text = $"Memória de Vídeo: {vramText} | Arquitetura Gráfica D3D12 Pronta";
-                _detectedGpuVendor = vendor;
-
-                if (vendor == "AMD")
+                // Método 2: Registro do Windows (HKLM Class\{4d36e968-e325-11ce-bfc1-08002be10318})
+                if (string.IsNullOrEmpty(vendor))
                 {
-                    RbAmd.IsChecked = true;
-                    TxtGpuStatusBadge.Text = "[ AMD DETECTADA: VERSÃO TOMMY RECOMENDADA ]";
-                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+                    try
+                    {
+                        using var baseKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+                        if (baseKey != null)
+                        {
+                            foreach (string subName in baseKey.GetSubKeyNames())
+                            {
+                                if (!subName.StartsWith("00")) continue;
+                                try
+                                {
+                                    using var sub = baseKey.OpenSubKey(subName);
+                                    if (sub == null) continue;
+                                    string desc = sub.GetValue("DriverDesc")?.ToString() ?? "";
+                                    if (string.IsNullOrWhiteSpace(desc)) continue;
+
+                                    if (desc.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                                        desc.Contains("GeForce", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        gpuName = desc;
+                                        vendor = "NVIDIA";
+                                        break;
+                                    }
+                                    if (desc.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                                        desc.Contains("Radeon", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        gpuName = desc;
+                                        vendor = "AMD";
+                                        break;
+                                    }
+                                    if (string.IsNullOrEmpty(gpuName) && !desc.Contains("Basic", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        gpuName = desc;
+                                    }
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                    catch { }
                 }
-                else
+
+                // Método 3: Fallback WMI (caso métodos nativos não tenham identificado o fabricante)
+                if (string.IsNullOrEmpty(vendor))
+                {
+                    try
+                    {
+                        using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterRAM FROM Win32_VideoController");
+                        foreach (ManagementObject mo in searcher.Get())
+                        {
+                            string name = mo["Name"]?.ToString() ?? "";
+                            if (string.IsNullOrWhiteSpace(name)) continue;
+
+                            if (name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                                name.Contains("GeForce", StringComparison.OrdinalIgnoreCase))
+                            {
+                                gpuName = name;
+                                vendor = "NVIDIA";
+                                break;
+                            }
+                            if (name.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                                name.Contains("Radeon", StringComparison.OrdinalIgnoreCase))
+                            {
+                                gpuName = name;
+                                vendor = "AMD";
+                                break;
+                            }
+                            if (string.IsNullOrEmpty(gpuName))
+                            {
+                                gpuName = name;
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+                // Obter VRAM se disponível via Registro
+                try
+                {
+                    using var baseKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+                    if (baseKey != null)
+                    {
+                        foreach (string subName in baseKey.GetSubKeyNames())
+                        {
+                            if (!subName.StartsWith("00")) continue;
+                            try
+                            {
+                                using var sub = baseKey.OpenSubKey(subName);
+                                if (sub == null) continue;
+                                string desc = sub.GetValue("DriverDesc")?.ToString() ?? "";
+                                if (!string.IsNullOrEmpty(gpuName) && desc.Equals(gpuName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    object? qw = sub.GetValue("HardwareInformation.qwMemorySize");
+                                    if (qw != null && ulong.TryParse(qw.ToString(), out ulong vramBytes) && vramBytes > 0)
+                                    {
+                                        vramText = $"{vramBytes / (1024 * 1024 * 1024)} GB VRAM";
+                                        break;
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+                catch { }
+
+                if (string.IsNullOrWhiteSpace(gpuName))
+                {
+                    gpuName = "Placa de Vídeo Detectada";
+                }
+                if (string.IsNullOrWhiteSpace(vramText))
+                {
+                    vramText = "VRAM Dedicada";
+                }
+
+                _detectedGpuName = gpuName;
+                _detectedVramText = vramText;
+                _detectedGpuVendor = string.IsNullOrEmpty(vendor) ? "AMD" : vendor;
+
+                TxtGpuName.Text = _detectedGpuName;
+                TxtGpuDetails.Text = $"Memória de Vídeo: {_detectedVramText} | Arquitetura Gráfica D3D12 Pronta";
+
+                if (_detectedGpuVendor == "NVIDIA")
                 {
                     RbNvidia.IsChecked = true;
                     TxtGpuStatusBadge.Text = "[ NVIDIA DETECTADA: VERSÃO RTX RECOMENDADA ]";
                     TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
                 }
+                else
+                {
+                    RbAmd.IsChecked = true;
+                    TxtGpuStatusBadge.Text = "[ AMD DETECTADA: VERSÃO TOMMY RECOMENDADA ]";
+                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+                }
             }
-            catch (Exception ex)
+            catch
             {
-                TxtGpuName.Text = "AMD Radeon RX 7600 XT (Detecção Padrão)";
-                TxtGpuDetails.Text = "16 GB VRAM | Otimização Belobug-AMD";
+                _detectedGpuName = "Placa de Vídeo";
+                _detectedVramText = "VRAM Dedicada";
+                TxtGpuName.Text = "Placa de Vídeo Detectada";
+                TxtGpuDetails.Text = "VRAM Dedicada | Selecione o perfil desejado abaixo";
                 RbAmd.IsChecked = true;
-                TxtGpuStatusBadge.Text = "[ MODO AUTOMÁTICO ]";
+                TxtGpuStatusBadge.Text = "[ SELEÇÃO DE PERFIL ]";
+                TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
             }
         }
 
@@ -168,12 +322,50 @@ namespace GTA6LauncherSetup
 
         private void RbProfile_Checked(object sender, RoutedEventArgs e)
         {
+            if (TxtGpuName == null || TxtGpuDetails == null || TxtGpuStatusBadge == null) return;
+
             if (RbAmd.IsChecked == true)
             {
-                TxtFeaturesSummary.Text = "• Belobug Renderer Port: Leitura direta de Constant Buffers e descritores (Redução drástica de CPU)\n• Proteção de Memória 16GB RAM: Pool dinâmico de prelúdios e janelas de streaming de 512KB\n• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
+                if (!string.IsNullOrEmpty(_detectedGpuName) &&
+                    (_detectedGpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                     _detectedGpuName.Contains("Radeon", StringComparison.OrdinalIgnoreCase)))
+                {
+                    TxtGpuName.Text = _detectedGpuName;
+                    TxtGpuDetails.Text = $"Memória: {_detectedVramText} | Otimização Belobug-AMD";
+                    TxtGpuStatusBadge.Text = "[ AMD DETECTADA: VERSÃO TOMMY RECOMENDADA ]";
+                }
+                else
+                {
+                    TxtGpuName.Text = string.IsNullOrEmpty(_detectedGpuName)
+                        ? "Placa de Vídeo AMD"
+                        : $"{_detectedGpuName} [Perfil AMD]";
+                    TxtGpuDetails.Text = "Otimização Belobug-AMD | Constant Buffers & Descarte de RAM Ativo";
+                    TxtGpuStatusBadge.Text = "[ MODO AMD TOMMY ATIVO ]";
+                }
+                TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+
+                TxtFeaturesSummary.Text = "• Belobug Renderer Port: Leitura direta de Constant Buffers e descritores (Redução drástica de CPU)\n• Proteção de Memória 16GB RAM: Pool dinâmico de prelúdios e teto de 256MB para streaming\n• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
             }
             else
             {
+                if (!string.IsNullOrEmpty(_detectedGpuName) &&
+                    (_detectedGpuName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                     _detectedGpuName.Contains("GeForce", StringComparison.OrdinalIgnoreCase)))
+                {
+                    TxtGpuName.Text = _detectedGpuName;
+                    TxtGpuDetails.Text = $"Memória: {_detectedVramText} | Otimização DexNom-NVIDIA";
+                    TxtGpuStatusBadge.Text = "[ NVIDIA DETECTADA: VERSÃO RTX RECOMENDADA ]";
+                }
+                else
+                {
+                    TxtGpuName.Text = string.IsNullOrEmpty(_detectedGpuName)
+                        ? "Placa de Vídeo NVIDIA"
+                        : $"{_detectedGpuName} [Perfil NVIDIA]";
+                    TxtGpuDetails.Text = "Otimização DexNom-NVIDIA | Pipelines RTX & Throughput Ada/Ampere";
+                    TxtGpuStatusBadge.Text = "[ MODO NVIDIA RTX ATIVO ]";
+                }
+                TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+
                 TxtFeaturesSummary.Text = "• NVIDIA Optimized Core: Bypass de pipelines proprietárias para GeForce RTX\n• Otimização de Throughput: Redução de sincronização host-device para arquiteturas Ada/Ampere\n• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
             }
         }
