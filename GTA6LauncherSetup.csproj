@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\victory_ruffghanor.exe" />
     <EmbeddedResource Include="Resources\victory_amd.exe" />
     <EmbeddedResource Include="Resources\victory_nvidia.exe" />
     <EmbeddedResource Include="Resources\gta6.ico" />

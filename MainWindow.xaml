@@ -172,7 +172,7 @@
                                            FontWeight="Bold" FontSize="12" Foreground="#E0E7FF" />
                                 <TextBlock x:Name="TxtRepoUrl"
                                            Grid.Column="1"
-                                           Text="github.com/DesignWithTommy/VIctory-Belobug-AMD"
+                                           Text="github.com/ruffghanor20/VIctory-Ruffghanor"
                                            FontWeight="SemiBold" FontSize="11" Foreground="#38BDF8" />
                             </Grid>
 
@@ -184,11 +184,14 @@
                                       FontSize="13"
                                       Padding="8,4"
                                       SelectionChanged="CmbProfile_SelectionChanged">
-                                <ComboBoxItem Tag="tommy_amd" IsSelected="True" Background="#0F0C1B">
-                                    <TextBlock Text="🎮 VIctory Tommy (AMD Belobug + Fix Memória) — 90% Progresso" Foreground="#F43F5E" FontWeight="Bold" />
+                                <ComboBoxItem Tag="ruffghanor_unified" IsSelected="True" Background="#0F0C1B">
+                                    <TextBlock Text="👑 VIctory Ruffghanor Edition (All-in-One Híbrido AMD/NVIDIA) — 95% Progresso" Foreground="#38BDF8" FontWeight="Bold" />
                                 </ComboBoxItem>
                                 <ComboBoxItem Tag="tapin_nvidia" Background="#0F0C1B">
                                     <TextBlock Text="⚡ VIctory Tapin (crbns Low-VRAM 8GB RTX) — 92% Progresso" Foreground="#10B981" FontWeight="Bold" />
+                                </ComboBoxItem>
+                                <ComboBoxItem Tag="tommy_amd" Background="#0F0C1B">
+                                    <TextBlock Text="🎮 VIctory Tommy (AMD Belobug + Fix Memória) — 90% Progresso" Foreground="#F43F5E" FontWeight="Bold" />
                                 </ComboBoxItem>
                                 <ComboBoxItem Tag="trustno1_nvidia" Background="#0F0C1B">
                                     <TextBlock Text="🚀 VIctory NVIDIA (trustno1-coder High-VRAM) — 90% Progresso" Foreground="#38BDF8" FontWeight="Bold" />
@@ -216,16 +219,16 @@
                                 <ProgressBar x:Name="ProgressBarRepo"
                                              Grid.Column="1"
                                              Height="8"
-                                             Minimum="0" Maximum="100" Value="90"
+                                             Minimum="0" Maximum="100" Value="95"
                                              Background="#0F0C1B"
                                              BorderBrush="#334155"
-                                             Foreground="#F43F5E"
+                                             Foreground="#38BDF8"
                                              VerticalAlignment="Center" />
 
                                 <TextBlock x:Name="TxtProgressPct"
                                            Grid.Column="2"
-                                           Text="90.0%"
-                                           FontWeight="Bold" FontSize="13" Foreground="#F43F5E"
+                                           Text="95.0%"
+                                           FontWeight="Bold" FontSize="13" Foreground="#38BDF8"
                                            Margin="10,0,0,0" VerticalAlignment="Center" />
                             </Grid>
                         </StackPanel>

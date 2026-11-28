@@ -13,6 +13,7 @@ Instalador e otimizador automático para emulação de **Grand Theft Auto VI** (
 
 | Emulador / Fork | Fabricante | Progresso | Destaques Técnicos | Repositório |
 |---|:---:|:---:|---|---|
+| **VIctory: Ruffghanor Edition** | **AMD & NVIDIA** | **95.0%** | **Edição Universal Híbrida All-in-One**: Fusão completa de todos os forks. Inclui pipelines adaptativos para NVIDIA (Tapin + Ada/Ampere) e AMD (Belobug CBV + FSR 3 FrameGen), instruções de console e Dynamic RAM Shield anti-0x8007000E. | [ruffghanor20/VIctory-Ruffghanor](https://github.com/ruffghanor20/VIctory-Ruffghanor) |
 | **VIctory Tapin** (crbns) | NVIDIA | **92.0%** | Especialmente afinado para GPUs de **8 GB VRAM** (RTX 3070/3060/4060). Streaming estável sem texturas cinzas/pretas, ReBAR buffers e static-samplers. | [crbns/victory-tapin](https://github.com/crbns/victory-tapin) |
 | **VIctory Tommy** (Belobug-AMD) | AMD | **90.0%** | Leitura direta de Constant Buffers, patch de memória RAM para 16GB, evicção dinâmica de texturas e teto de 256MB para streaming. | [DesignWithTommy/VIctory-Belobug-AMD](https://github.com/DesignWithTommy/VIctory-Belobug-AMD) |
 | **VIctory NVIDIA** (trustno1) | NVIDIA | **90.0%** | Otimizado para arquiteturas Ada/Ampere com **12GB+ de VRAM** (RTX 3080/4070/4080/4090). Bypass de pipelines e alto throughput GPU. | [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) |

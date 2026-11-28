@@ -234,23 +234,12 @@ namespace GTA6LauncherSetup
                 _detectedGpuVendor = string.IsNullOrEmpty(vendor) ? "AMD" : vendor;
 
                 TxtGpuName.Text = _detectedGpuName;
-                TxtGpuDetails.Text = $"Memória de Vídeo: {_detectedVramText} | Arquitetura Gráfica D3D12 Pronta";
+                TxtGpuDetails.Text = $"Memória de Vídeo: {_detectedVramText} | Arquitetura Gráfica D3D12 Pronta ({_detectedGpuVendor})";
+                TxtGpuStatusBadge.Text = $"[ GPU {_detectedGpuVendor.ToUpper()} IDENTIFICADA ]";
+                TxtGpuStatusBadge.Foreground = _detectedGpuVendor == "NVIDIA" ? new SolidColorBrush(Color.FromRgb(16, 185, 129)) : new SolidColorBrush(Color.FromRgb(244, 63, 94));
 
-                if (_detectedGpuVendor == "NVIDIA")
-                {
-                    if (_detectedVramText.Contains("8 GB") || _detectedVramText.Contains("6 GB") || _detectedVramText.Contains("4 GB"))
-                    {
-                        CmbProfile.SelectedIndex = 1; // VIctory Tapin (8GB Low-VRAM)
-                    }
-                    else
-                    {
-                        CmbProfile.SelectedIndex = 2; // VIctory NVIDIA (trustno1)
-                    }
-                }
-                else
-                {
-                    CmbProfile.SelectedIndex = 0; // VIctory Tommy (AMD Belobug)
-                }
+                // Seleciona a edição universal híbrida Ruffghanor por padrão (Top 1)
+                CmbProfile.SelectedIndex = 0;
             }
             catch
             {
@@ -325,10 +314,21 @@ namespace GTA6LauncherSetup
         {
             if (CmbProfile == null || TxtGpuStatusBadge == null || TxtProgressPct == null || ProgressBarRepo == null) return;
 
-            string tag = (CmbProfile.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "tommy_amd";
+            string tag = (CmbProfile.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "ruffghanor_unified";
 
             switch (tag)
             {
+                case "ruffghanor_unified":
+                    TxtProgressPct.Text = "95.0%";
+                    TxtProgressPct.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                    ProgressBarRepo.Value = 95.0;
+                    ProgressBarRepo.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                    TxtRepoUrl.Text = "github.com/ruffghanor20/VIctory-Ruffghanor";
+                    TxtGpuStatusBadge.Text = "[ RUFFGHANOR EDITION: 95% HÍBRIDO AMD/NVIDIA ]";
+                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                    TxtFeaturesSummary.Text = "• Fusão Total (95% Progresso): Unifica crbns Tapin + Tommy Belobug + trustno1 NVIDIA + DexNom FSR 3 + XCL Core\n• Motor Adaptativo Inteligente: Detecta sua placa (" + (_detectedGpuVendor == "NVIDIA" ? "NVIDIA GeForce" : "AMD Radeon") + ") e ativa os pipelines específicos de baixíssima latência\n• Dynamic RAM Shield & ReBAR: Proteção ativa contra 0x8007000E e otimização total de streaming de texturas\n• Desbloqueio Total: Teclado/Mouse estilo GTA V e atalho com ícone oficial na Área de Trabalho";
+                    break;
+
                 case "tommy_amd":
                     TxtProgressPct.Text = "90.0%";
                     TxtProgressPct.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
@@ -401,10 +401,11 @@ namespace GTA6LauncherSetup
             ProgressBarInstall.IsIndeterminate = true;
             TxtStatusLog.Text = "Iniciando instalação dos arquivos otimizados...";
 
-            string profileTag = (CmbProfile?.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "tommy_amd";
+            string profileTag = (CmbProfile?.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "ruffghanor_unified";
             bool isAmd = (profileTag == "tommy_amd" || profileTag == "dexnom_amd" || profileTag == "xcl_core");
             string profileTitle = profileTag switch
             {
+                "ruffghanor_unified" => "VIctory: Ruffghanor Edition (All-in-One 95% Progresso)",
                 "tapin_nvidia" => "VIctory Tapin (NVIDIA 92% Progresso)",
                 "trustno1_nvidia" => "VIctory NVIDIA (trustno1 90% Progresso)",
                 "dexnom_amd" => "VIctory DexNom (AMD FSR 3 77.4% Progresso)",
@@ -417,7 +418,19 @@ namespace GTA6LauncherSetup
                 try
                 {
                     // 1. Extract victory.exe
-                    string resourceName = isAmd ? "GTA6LauncherSetup.Resources.victory_amd.exe" : "GTA6LauncherSetup.Resources.victory_nvidia.exe";
+                    string resourceName;
+                    if (profileTag == "ruffghanor_unified")
+                    {
+                        resourceName = "GTA6LauncherSetup.Resources.victory_ruffghanor.exe";
+                    }
+                    else if (isAmd)
+                    {
+                        resourceName = "GTA6LauncherSetup.Resources.victory_amd.exe";
+                    }
+                    else
+                    {
+                        resourceName = "GTA6LauncherSetup.Resources.victory_nvidia.exe";
+                    }
                     string targetVictoryExe = Path.Combine(gameFolder, "victory.exe");
 
                     ExtractEmbeddedFile(resourceName, targetVictoryExe);
@@ -432,6 +445,38 @@ namespace GTA6LauncherSetup
 
                     switch (profileTag)
                     {
+                        case "ruffghanor_unified":
+                            batContent = @"@echo off
+title GTA VI - VIctory: Ruffghanor Edition (All-in-One 95% Progresso)
+cd /d ""%~dp0""
+set VICTORY_RUFFGHANOR=1
+set VICTORY_PORT_CONSTANTS=1
+set VICTORY_PORT_DESCRIPTORS=1
+set VICTORY_PORT_CBV=1
+set VICTORY_PORT_GUARD=1
+set VICTORY_PRELUDE_POOL=1
+set VICTORY_SPARE_MB=128
+set VICTORY_WINDOW_KB=512
+set VICTORY_WINDOW_TAILS=1
+set VICTORY_WINDOW_BUDGET_MB=256
+set VICTORY_TEXTURE_SWEEP=whole
+set VICTORY_WC_BAR=1
+set VICTORY_LIBRARY_SAMPLER_ORDER=1
+set VICTORY_TEXTURE_PRESSURE_SKIP=2
+set VICTORY_ALLOCATOR_TRIM=1
+set VICTORY_THIN=1
+set VICTORY_THIN_THREADS=6
+set VICTORY_LAND_THREADS=4
+set VICTORY_UNDER_THREADS=4
+set VICTORY_AMBIENT=0.8
+set VICTORY_KBM_GTA=1
+set VICTORY_FRAME_INTERVAL_MS=16.667
+set VICTORY_OUTPUT=1920x1080
+.\victory.exe play .\game_scarlett_master.exe --preload
+pause
+";
+                            break;
+
                         case "tapin_nvidia":
                             batContent = @"@echo off
 title GTA VI - VIctory Tapin (NVIDIA 8GB RTX 92% Progresso)
@@ -604,6 +649,11 @@ pause
             if (stream == null)
             {
                 // Fallback: copy from known local path if not in assembly resources during dev
+                if (resourceName.Contains("ruffghanor") && File.Exists(@"C:\Users\Ismael Reichert\Desktop\VIctory-Ruffghanor\target\release\victory.exe"))
+                {
+                    File.Copy(@"C:\Users\Ismael Reichert\Desktop\VIctory-Ruffghanor\target\release\victory.exe", outputPath, true);
+                    return;
+                }
                 if (resourceName.Contains("amd") && File.Exists(@"C:\Users\Ismael Reichert\Desktop\VIctory-Tommy\VIctory-Belobug-AMD-main\target\release\victory.exe"))
                 {
                     File.Copy(@"C:\Users\Ismael Reichert\Desktop\VIctory-Tommy\VIctory-Belobug-AMD-main\target\release\victory.exe", outputPath, true);
