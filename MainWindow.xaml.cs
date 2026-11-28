@@ -238,15 +238,18 @@ namespace GTA6LauncherSetup
 
                 if (_detectedGpuVendor == "NVIDIA")
                 {
-                    RbNvidia.IsChecked = true;
-                    TxtGpuStatusBadge.Text = "[ NVIDIA DETECTADA: VERSÃO RTX RECOMENDADA ]";
-                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+                    if (_detectedVramText.Contains("8 GB") || _detectedVramText.Contains("6 GB") || _detectedVramText.Contains("4 GB"))
+                    {
+                        CmbProfile.SelectedIndex = 1; // VIctory Tapin (8GB Low-VRAM)
+                    }
+                    else
+                    {
+                        CmbProfile.SelectedIndex = 2; // VIctory NVIDIA (trustno1)
+                    }
                 }
                 else
                 {
-                    RbAmd.IsChecked = true;
-                    TxtGpuStatusBadge.Text = "[ AMD DETECTADA: VERSÃO TOMMY RECOMENDADA ]";
-                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+                    CmbProfile.SelectedIndex = 0; // VIctory Tommy (AMD Belobug)
                 }
             }
             catch
@@ -254,10 +257,8 @@ namespace GTA6LauncherSetup
                 _detectedGpuName = "Placa de Vídeo";
                 _detectedVramText = "VRAM Dedicada";
                 TxtGpuName.Text = "Placa de Vídeo Detectada";
-                TxtGpuDetails.Text = "VRAM Dedicada | Selecione o perfil desejado abaixo";
-                RbAmd.IsChecked = true;
-                TxtGpuStatusBadge.Text = "[ SELEÇÃO DE PERFIL ]";
-                TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                TxtGpuDetails.Text = "VRAM Dedicada | Selecione a versão desejada abaixo";
+                CmbProfile.SelectedIndex = 0;
             }
         }
 
@@ -320,53 +321,68 @@ namespace GTA6LauncherSetup
             }
         }
 
-        private void RbProfile_Checked(object sender, RoutedEventArgs e)
+        private void CmbProfile_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
-            if (TxtGpuName == null || TxtGpuDetails == null || TxtGpuStatusBadge == null) return;
+            if (CmbProfile == null || TxtGpuStatusBadge == null || TxtProgressPct == null || ProgressBarRepo == null) return;
 
-            if (RbAmd.IsChecked == true)
+            string tag = (CmbProfile.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "tommy_amd";
+
+            switch (tag)
             {
-                if (!string.IsNullOrEmpty(_detectedGpuName) &&
-                    (_detectedGpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
-                     _detectedGpuName.Contains("Radeon", StringComparison.OrdinalIgnoreCase)))
-                {
-                    TxtGpuName.Text = _detectedGpuName;
-                    TxtGpuDetails.Text = $"Memória: {_detectedVramText} | Otimização Belobug-AMD";
-                    TxtGpuStatusBadge.Text = "[ AMD DETECTADA: VERSÃO TOMMY RECOMENDADA ]";
-                }
-                else
-                {
-                    TxtGpuName.Text = string.IsNullOrEmpty(_detectedGpuName)
-                        ? "Placa de Vídeo AMD"
-                        : $"{_detectedGpuName} [Perfil AMD]";
-                    TxtGpuDetails.Text = "Otimização Belobug-AMD | Constant Buffers & Descarte de RAM Ativo";
-                    TxtGpuStatusBadge.Text = "[ MODO AMD TOMMY ATIVO ]";
-                }
-                TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+                case "tommy_amd":
+                    TxtProgressPct.Text = "90.0%";
+                    TxtProgressPct.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+                    ProgressBarRepo.Value = 90.0;
+                    ProgressBarRepo.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+                    TxtRepoUrl.Text = "github.com/DesignWithTommy/VIctory-Belobug-AMD";
+                    TxtGpuStatusBadge.Text = "[ AMD: VERSÃO TOMMY 90% ATIVA ]";
+                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(244, 63, 94));
+                    TxtFeaturesSummary.Text = "• Belobug Renderer Port: Leitura direta de Constant Buffers e descritores (Redução drástica de CPU)\n• Proteção de Memória 16GB RAM: Pool dinâmico de prelúdios e teto ativo de 256MB para janelas de streaming\n• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
+                    break;
 
-                TxtFeaturesSummary.Text = "• Belobug Renderer Port: Leitura direta de Constant Buffers e descritores (Redução drástica de CPU)\n• Proteção de Memória 16GB RAM: Pool dinâmico de prelúdios e teto de 256MB para streaming\n• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(_detectedGpuName) &&
-                    (_detectedGpuName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
-                     _detectedGpuName.Contains("GeForce", StringComparison.OrdinalIgnoreCase)))
-                {
-                    TxtGpuName.Text = _detectedGpuName;
-                    TxtGpuDetails.Text = $"Memória: {_detectedVramText} | Otimização DexNom-NVIDIA";
-                    TxtGpuStatusBadge.Text = "[ NVIDIA DETECTADA: VERSÃO RTX RECOMENDADA ]";
-                }
-                else
-                {
-                    TxtGpuName.Text = string.IsNullOrEmpty(_detectedGpuName)
-                        ? "Placa de Vídeo NVIDIA"
-                        : $"{_detectedGpuName} [Perfil NVIDIA]";
-                    TxtGpuDetails.Text = "Otimização DexNom-NVIDIA | Pipelines RTX & Throughput Ada/Ampere";
-                    TxtGpuStatusBadge.Text = "[ MODO NVIDIA RTX ATIVO ]";
-                }
-                TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+                case "tapin_nvidia":
+                    TxtProgressPct.Text = "92.0%";
+                    TxtProgressPct.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+                    ProgressBarRepo.Value = 92.0;
+                    ProgressBarRepo.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+                    TxtRepoUrl.Text = "github.com/crbns/victory-tapin";
+                    TxtGpuStatusBadge.Text = "[ NVIDIA: TAPIN 8GB VRAM 92% ATIVO ]";
+                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+                    TxtFeaturesSummary.Text = "• Tapin Low-VRAM Core (r24): Projetado para placas de 8GB (RTX 3070/3060/4060)\n• Streaming Estável: Eliminação de texturas cinzas, pretas e roxas sob pressão de VRAM\n• ReBAR Buffers & Static Samplers: Buffers em memória de placa e biblioteca com 1.200 pipelines\n• Suporte Completo: Prólogo e Capítulo 1 ('Gone Fishing') funcionais";
+                    break;
 
-                TxtFeaturesSummary.Text = "• NVIDIA Optimized Core: Bypass de pipelines proprietárias para GeForce RTX\n• Otimização de Throughput: Redução de sincronização host-device para arquiteturas Ada/Ampere\n• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
+                case "trustno1_nvidia":
+                    TxtProgressPct.Text = "90.0%";
+                    TxtProgressPct.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                    ProgressBarRepo.Value = 90.0;
+                    ProgressBarRepo.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                    TxtRepoUrl.Text = "github.com/trustno1-coder/VIctory-NVIDIA";
+                    TxtGpuStatusBadge.Text = "[ NVIDIA: TRUSTNO1 90% ATIVO ]";
+                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                    TxtFeaturesSummary.Text = "• NVIDIA Optimized Core: Bypass de pipelines proprietárias para GeForce RTX\n• Throughput Máximo: Redução de sincronização host-device para arquiteturas Ada/Ampere (12GB+ VRAM)\n• Desbloqueio de Controles: Teclado e Mouse nativo estilo GTA V\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
+                    break;
+
+                case "dexnom_amd":
+                    TxtProgressPct.Text = "77.4%";
+                    TxtProgressPct.Foreground = new SolidColorBrush(Color.FromRgb(192, 132, 252));
+                    ProgressBarRepo.Value = 77.4;
+                    ProgressBarRepo.Foreground = new SolidColorBrush(Color.FromRgb(192, 132, 252));
+                    TxtRepoUrl.Text = "github.com/DexNom/VIctory";
+                    TxtGpuStatusBadge.Text = "[ AMD: DEXNOM FSR 3 77.4% ATIVO ]";
+                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(192, 132, 252));
+                    TxtFeaturesSummary.Text = "• DexNom FSR 3 FrameGen: Reconstrução e interpolação de quadros AMD FidelityFX\n• Modo Qualidade: Upscaling adaptativo para GPUs Radeon RX série 5000/6000\n• Compatibilidade Estendida: Suporte a drivers Adrenalin legados\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
+                    break;
+
+                case "xcl_core":
+                    TxtProgressPct.Text = "35.0%";
+                    TxtProgressPct.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                    ProgressBarRepo.Value = 35.0;
+                    ProgressBarRepo.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                    TxtRepoUrl.Text = "github.com/xcl-dev/xcl";
+                    TxtGpuStatusBadge.Text = "[ XCL: MOTOR BASE DE EMULAÇÃO 35% ]";
+                    TxtGpuStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                    TxtFeaturesSummary.Text = "• XCL Core Layer: Camada base de instruções do console Xbox Scarlett (xcl-dev)\n• Emulação de Baixo Nível: Tradução direta de chamadas de sistema e kernel Scarlett\n• Modo Seguro / Debug: Destinado a testes de compatibilidade inicial e análise de código\n• Criação de atalho com ícone oficial do GTA VI na sua Área de Trabalho";
+                    break;
             }
         }
 
@@ -385,8 +401,16 @@ namespace GTA6LauncherSetup
             ProgressBarInstall.IsIndeterminate = true;
             TxtStatusLog.Text = "Iniciando instalação dos arquivos otimizados...";
 
-            bool isAmd = RbAmd.IsChecked == true;
-            string profileName = isAmd ? "AMD Tommy (Belobug)" : "NVIDIA (RTX)";
+            string profileTag = (CmbProfile?.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "tommy_amd";
+            bool isAmd = (profileTag == "tommy_amd" || profileTag == "dexnom_amd" || profileTag == "xcl_core");
+            string profileTitle = profileTag switch
+            {
+                "tapin_nvidia" => "VIctory Tapin (NVIDIA 92% Progresso)",
+                "trustno1_nvidia" => "VIctory NVIDIA (trustno1 90% Progresso)",
+                "dexnom_amd" => "VIctory DexNom (AMD FSR 3 77.4% Progresso)",
+                "xcl_core" => "XCL Core (Scarlett 35% Progresso)",
+                _ => "VIctory Tommy (AMD 90% Progresso)"
+            };
 
             await Task.Run(() =>
             {
@@ -406,10 +430,95 @@ namespace GTA6LauncherSetup
                     string batPath = Path.Combine(gameFolder, "JOGAR_GTA_VI.bat");
                     string batContent;
 
-                    if (isAmd)
+                    switch (profileTag)
                     {
-                        batContent = @"@echo off
-title GTA VI - VIctory Tommy (AMD Otimizado)
+                        case "tapin_nvidia":
+                            batContent = @"@echo off
+title GTA VI - VIctory Tapin (NVIDIA 8GB RTX 92% Progresso)
+cd /d ""%~dp0""
+set VICTORY_TEXTURE_PRESSURE_SKIP=2
+set VICTORY_QUEUE_FRESH_FIRST=1
+set VICTORY_QUEUE_TURNS=1
+set VICTORY_RESIDENCY_PRIORITY=1
+set VICTORY_XMEM_USED=title
+set VICTORY_TEXTURE_OOM_RETRY=1
+set VICTORY_NO_WAIT_FALLBACK=1
+set VICTORY_DS_HOLD=1
+set VICTORY_BCPACK_FIXES=1
+set VICTORY_CARD_ROOM_FOR_TARGETS_MB=1536
+set VICTORY_WC_BAR=1
+set VICTORY_LIBRARY_SAMPLER_ORDER=1
+set VICTORY_SCRATCH_EVICT=1
+set VICTORY_ALLOCATOR_TRIM=1
+set VICTORY_PORT_GUARD=1
+set VICTORY_DRAW_FAST=1
+set VICTORY_WINDOW_BUDGET_MB=256
+set VICTORY_TEXTURE_SWEEP=whole
+set VICTORY_AMBIENT=0.8
+set VICTORY_KBM_GTA=1
+set VICTORY_OUTPUT=1920x1080
+.\victory.exe play .\game_scarlett_master.exe --preload
+pause
+";
+                            break;
+
+                        case "trustno1_nvidia":
+                            batContent = @"@echo off
+title GTA VI - VIctory NVIDIA (trustno1 90% Progresso)
+cd /d ""%~dp0""
+set VICTORY_PORT_CONSTANTS=1
+set VICTORY_PORT_DESCRIPTORS=1
+set VICTORY_PORT_CBV=1
+set VICTORY_PRELUDE_POOL=1
+set VICTORY_SPARE_MB=128
+set VICTORY_WINDOW_KB=512
+set VICTORY_WINDOW_TAILS=1
+set VICTORY_WINDOW_BUDGET_MB=256
+set VICTORY_TEXTURE_SWEEP=whole
+set VICTORY_THIN=1
+set VICTORY_AMBIENT=0.8
+set VICTORY_KBM_GTA=1
+set VICTORY_OUTPUT=1920x1080
+.\victory.exe run .\game_scarlett_master.exe --execute
+pause
+";
+                            break;
+
+                        case "dexnom_amd":
+                            batContent = @"@echo off
+title GTA VI - VIctory DexNom (AMD FSR 3 77.4% Progresso)
+cd /d ""%~dp0""
+set VICTORY_FSR_FG=1
+set VICTORY_FSR_QUALITY=quality
+set VICTORY_PORT_CONSTANTS=1
+set VICTORY_PORT_CBV=1
+set VICTORY_WINDOW_BUDGET_MB=256
+set VICTORY_TEXTURE_SWEEP=whole
+set VICTORY_AMBIENT=0.8
+set VICTORY_KBM_GTA=1
+set VICTORY_OUTPUT=1920x1080
+.\victory.exe run .\game_scarlett_master.exe --execute
+pause
+";
+                            break;
+
+                        case "xcl_core":
+                            batContent = @"@echo off
+title GTA VI - XCL Core (xcl-dev 35% Progresso)
+cd /d ""%~dp0""
+set VICTORY_XCL_CORE=1
+set VICTORY_SAFE_MODE=1
+set VICTORY_KBM_GTA=1
+set VICTORY_OUTPUT=1920x1080
+.\victory.exe run .\game_scarlett_master.exe --execute
+pause
+";
+                            break;
+
+                        case "tommy_amd":
+                        default:
+                            batContent = @"@echo off
+title GTA VI - VIctory Tommy (AMD 90% Progresso)
 cd /d ""%~dp0""
 set VICTORY_PORT_CONSTANTS=1
 set VICTORY_PORT_DESCRIPTORS=1
@@ -433,29 +542,9 @@ set VICTORY_OUTPUT=1920x1080
 .\victory.exe play .\game_scarlett_master.exe --preload
 pause
 ";
+                            break;
                     }
-                    else
-                    {
-                        batContent = @"@echo off
-title GTA VI - VIctory (NVIDIA Otimizado)
-cd /d ""%~dp0""
-set VICTORY_PORT_CONSTANTS=1
-set VICTORY_PORT_DESCRIPTORS=1
-set VICTORY_PORT_CBV=1
-set VICTORY_PRELUDE_POOL=1
-set VICTORY_SPARE_MB=128
-set VICTORY_WINDOW_KB=512
-set VICTORY_WINDOW_TAILS=1
-set VICTORY_WINDOW_BUDGET_MB=256
-set VICTORY_TEXTURE_SWEEP=whole
-set VICTORY_THIN=1
-set VICTORY_AMBIENT=0.8
-set VICTORY_KBM_GTA=1
-set VICTORY_OUTPUT=1920x1080
-.\victory.exe run .\game_scarlett_master.exe --execute
-pause
-";
-                    }
+
                     File.WriteAllText(batPath, batContent);
 
                     // 4. Create Desktop Shortcut
@@ -478,10 +567,10 @@ pause
             BtnInstall.IsEnabled = true;
             BtnPlayNow.IsEnabled = true;
 
-            TxtStatusLog.Text = $"✅ Instalação concluída com sucesso com o perfil {profileName}!\nO atalho com o ícone oficial foi criado na sua Área de Trabalho.";
+            TxtStatusLog.Text = $"✅ Instalação concluída com sucesso com o perfil {profileTitle}!\nO atalho com o ícone oficial foi criado na sua Área de Trabalho.";
             TxtStatusLog.Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129));
 
-            MessageBox.Show($"GTA VI configurado com sucesso para {profileName}!\n\nUm atalho com o ícone oficial foi criado na sua Área de Trabalho.",
+            MessageBox.Show($"GTA VI configurado com sucesso para {profileTitle}!\n\nUm atalho com o ícone oficial foi criado na sua Área de Trabalho.",
                             "Instalação Concluída", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
